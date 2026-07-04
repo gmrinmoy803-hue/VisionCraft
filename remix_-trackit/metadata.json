@@ -1,0 +1,8 @@
+{
+  "name": "Remix: TrackIt",
+  "description": "An intelligent, real-time HR Management System with a built-in AI Copilot, secure onboarding, live attendance tracking, leave workflows, and automated payroll.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink: #20242E;
+  --color-ink-soft: #2B303C;
+  --color-paper: #F5F6F8;
+  --color-paper-raised: #FFFFFF;
+  --color-primary-orange: #F2924A;
+  --color-primary-dark: #D9752B;
+  --color-primary-tint: #FDECDD;
+  --color-teal-brand: #2AA79C;
+  --color-teal-dark: #1F8177;
+  --color-teal-tint: #DEF3F0;
+  --color-coral-brand: #E8615F;
+  --color-coral-tint: #FCE4E3;
+  --color-blue-brand: #3B82D8;
+  --color-blue-tint: #E3EEFC;
+  --color-amber-brand: #F0B429;
+  --color-amber-tint: #FCF1D6;
+  --color-slate-gray: #77808F;
+  --color-slate-light: #A3ABB8;
+  --color-border-gray: #EAECF0;
+  --color-neutral-tint: #F1F2F5;
+}
+
+/* Animations & transitions */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes floatY {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease both;
+}
+
+.animate-float {
+  animation: floatY 6s ease-in-out infinite;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-slate-light);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-slate-gray);
+}

@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrackIt — Standalone HR Management System</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- React & Babel CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <style>
+    body {
+      font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    }
+    .font-serif {
+      font-family: "Fraunces", Georgia, serif;
+    }
+    .font-mono {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+    
+    /* Theme definitions matching index.css */
+    :root {
+      --color-ink: #20242E;
+      --color-ink-soft: #2B303C;
+      --color-paper: #F5F6F8;
+      --color-paper-raised: #FFFFFF;
+      --color-primary-orange: #F2924A;
+      --color-primary-dark: #D9752B;
+      --color-primary-tint: #FDECDD;
+      --color-teal-brand: #2AA79C;
+      --color-teal-dark: #1F8177;
+      --color-teal-tint: #DEF3F0;
+      --color-coral-brand: #E8615F;
+      --color-coral-tint: #FCE4E3;
+      --color-blue-brand: #3B82D8;
+      --color-blue-tint: #E3EEFC;
+      --color-amber-brand: #F0B429;
+      --color-amber-tint: #FCF1D6;
+      --color-slate-gray: #77808F;
+      --color-slate-light: #A3ABB8;
+      --color-border-gray: #EAECF0;
+      --color-neutral-tint: #F1F2F5;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatY 6s ease-in-out infinite;
+    }
+    
+    /* Print Styles for Payslip */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-payslip, #printable-payslip * {
+        visibility: visible;
+      }
+      #printable-payslip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#20242E',
+            'ink-soft': '#2B303C',
+            paper: '#F5F6F8',
+            'paper-raised': '#FFFFFF',
+            'primary-orange': '#F2924A',
+            'primary-dark': '#D9752B',
+            'primary-tint': '#FDECDD',
+            'teal-brand': '#2AA79C',
+            'teal-dark': '#1F8177',
+            'teal-tint': '#DEF3F0',
+            'coral-brand': '#E8615F',
+            'coral-tint': '#FCE4E3',
+            'blue-brand': '#3B82D8',
+            'blue-tint': '#E3EEFC',
+            'amber-brand': '#F0B429',
+            'amber-tint': '#FCF1D6',
+            'slate-gray': '#77808F',
+            'slate-light': '#A3ABB8',
+            'border-gray': '#EAECF0',
+            'neutral-tint': '#F1F2F5',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-paper text-ink min-h-screen">
+  <div id="root"></div>
+
+  <!-- React code starts here -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Standard initial mock database matching types.ts / data.ts
+    const INITIAL_DATABASE = {
+      employees: {
+        E100: {
+          employeeId: "E100",
+          name: "Priya Sharma",
+          email: "admin@trackit.hr",
+          password: "admin123",
+          role: "HR",
+          phone: "+91 90000 11111",
+          address: "204, Lake View Apartments, Kolkata",
+          jobTitle: "HR Manager",
+          department: "Human Resources",
+          joiningDate: "2019-03-11",
+          profilePic: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
+          salary: { basic: 68000, hra: 27200, allowances: 10000, deductions: 5500 },
+          attendance: generateMockAttendance(0),
+          leaveRequests: [],
+          documents: ["Offer Letter.pdf", "PAN Card.pdf", "Adamas University Certificate.pdf"],
+        },
+        E101: {
+          employeeId: "E101",
+          name: "Sayan Kundu",
+          email: "sayan@trackit.hr",
+          password: "pass123",
+          role: "Employee",
+          phone: "+91 90000 22222",
+          address: "12 Salt Lake Sector V, Kolkata",
+          jobTitle: "Software Engineer",
+          department: "Engineering",
+          joiningDate: "2022-07-01",
+          profilePic: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80",
+          salary: { basic: 52000, hra: 20800, allowances: 7500, deductions: 4200 },
+          attendance: generateMockAttendance(1),
+          leaveRequests: [
+            {
+              id: "L1",
+              type: "Sick",
+              start: offsetDateString(-5),
+              end: offsetDateString(-4),
+              remarks: "Suffering from seasonal fever",
+              status: "Approved",
+              comment: "Approved. Take rest and stay hydrated.",
+            },
+            {
+              id: "L2",
+              type: "Paid",
+              start: offsetDateString(4),
+              end: offsetDateString(6),
+              remarks: "Family trip and personal commitments",
+              status: "Pending",
+              comment: "",
+            }
+          ],
+          documents: ["Offer Letter.pdf", "Aadhaar Card.pdf"],
+        },
+        E102: {
+          employeeId: "E102",
+          name: "Soham Bera",
+          email: "soham@trackit.hr",
+          password: "pass123",
+          role: "Employee",
+          phone: "+91 90000 33333",
+          address: "88 Park Street, Kolkata",
+          jobTitle: "Product Designer",
+          department: "Design",
+          joiningDate: "2021-01-18",
+          profilePic: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80",
+          salary: { basic: 48000, hra: 19200, allowances: 6000, deductions: 3800 },
+          attendance: generateMockAttendance(3),
+          leaveRequests: [
+            {
+              id: "L3",
+              type: "Unpaid",
+              start: offsetDateString(2),
+              end: offsetDateString(2),
+              remarks: "Urgent personal bank work",
+              status: "Pending",
+              comment: "",
+            }
+          ],
+          documents: ["Offer Letter.pdf", "Degree.pdf"],
+        },
+        E103: {
+          employeeId: "E103",
+          name: "Rahit Das",
+          email: "rahit@trackit.hr",
+          password: "pass123",
+          role: "Employee",
+          phone: "+91 90000 44444",
+          address: "5 Ballygunge Place, Kolkata",
+          jobTitle: "Sales Executive",
+          department: "Sales",
+          joiningDate: "2023-05-22",
+          profilePic: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
+          salary: { basic: 39000, hra: 15600, allowances: 5000, deductions: 3100 },
+          attendance: generateMockAttendance(5),
+          leaveRequests: [],
+          documents: ["Offer Letter.pdf", "ID Card.pdf"],
+        }
+      }
+    };
+
+    const INITIAL_ACTIVITY_LOGS = [
+      { id: "act-1", timestamp: "10 mins ago", type: "attendance", message: "Sayan Kundu checked in today at 09:14 AM.", employeeId: "E101", employeeName: "Sayan Kundu" },
+      { id: "act-2", timestamp: "1 hour ago", type: "leave", message: "Soham Bera submitted a Paid leave request for next week.", employeeId: "E102", employeeName: "Soham Bera" },
+      { id: "act-3", timestamp: "1 day ago", type: "onboarding", message: "New credentials created for Rahit Das.", employeeId: "E103", employeeName: "Rahit Das" },
+      { id: "act-4", timestamp: "2 days ago", type: "leave", message: "Priya Sharma approved Sayan Kundu's Sick leave request.", employeeId: "E100", employeeName: "Priya Sharma" }
+    ];
+
+    // Helpers
+    function formatDateString(d) {
+      return d.toISOString().slice(0, 10);
+    }
+    function getTodayDateString() {
+      return formatDateString(new Date());
+    }
+    function offsetDateString(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return formatDateString(d);
+    }
+    function generateMockAttendance(shiftSeed) {
+      const attendance = {};
+      for (let i = 20; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        if (d.getDay() === 0 || d.getDay() === 6) continue;
+        const dateStr = formatDateString(d);
+        const mod = (i + shiftSeed) % 9;
+        if (mod === 0) attendance[dateStr] = 'H';
+        else if (mod === 4) attendance[dateStr] = 'A';
+        else if (mod === 7) attendance[dateStr] = 'L';
+        else attendance[dateStr] = 'P';
+      }
+      return attendance;
+    }
+
+    // Inline SVG Icon components for reliability
+    const Icons = {
+      Home: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+      User: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+      Clock: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+      Calendar: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>,
+      Wallet: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M16 12h5v4h-5z"/></svg>,
+      Users: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+      CheckCircle2: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>,
+      LogOut: () => <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>,
+      ShieldCheck: ({ size = 18 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>,
+      Sparkles: ({ size = 12, className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>,
+      Bot: ({ size = 26, className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>,
+      Send: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+      X: ({ size = 20 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>,
+      AlertCircle: ({ size = 16, className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>,
+      Camera: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>,
+      ChevronLeft: () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>,
+      ChevronRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>,
+      Plus: () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>,
+      KeyRound: ({ size = 13 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3H22v-3z"/></svg>,
+      Download: ({ size = 13 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>,
+      Eye: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+      EyeOff: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>,
+      Check: ({ size = 12, className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+      Lock: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+      Mail: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>,
+      Shield: () => <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+    };
+
+    function App() {
+      // Load Database from localstorage, fallback to Initial Mock
+      const [database, setDatabase] = useState(() => {
+        const saved = localStorage.getItem("trackit-offline-db");
+        return saved ? JSON.parse(saved) : INITIAL_DATABASE;
+      });
+
+      const [session, setSession] = useState(() => {
+        const saved = localStorage.getItem("trackit-offline-session");
+        return saved ? JSON.parse(saved) : null;
+      });
+
+      const [view, setView] = useState("dashboard");
+      const [selectedEmpId, setSelectedEmpId] = useState(null);
+      const [editingProfile, setEditingProfile] = useState(false);
+      const [editSalaryFor, setEditSalaryFor] = useState(null);
+
+      // Leave range state
+      const [leaveRangeStart, setLeaveRangeStart] = useState(null);
+      const [leaveRangeEnd, setLeaveRangeEnd] = useState(null);
+      const [calMonthOffset, setCalMonthOffset] = useState(0);
+
+      // Payslip print modal
+      const [viewPayslipFor, setViewPayslipFor] = useState(null);
+
+      // Toaster state
+      const [toastMsg, setToastMsg] = useState(null);
+      const [showSignoutModal, setShowSignoutModal] = useState(false);
+
+      // Activity logs state
+      const [activityLogs, setActivityLogs] = useState(INITIAL_ACTIVITY_LOGS);
+
+      // AI Copilot state
+      const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+      const [copilotMessages, setCopilotMessages] = useState([]);
+      const [copilotInput, setCopilotInput] = useState("");
+      const [isCopilotLoading, setIsCopilotLoading] = useState(false);
+
+      // Sync Database changes
+      useEffect(() => {
+        localStorage.setItem("trackit-offline-db", JSON.stringify(database));
+      }, [database]);
+
+      // Sync Session changes
+      useEffect(() => {
+        if (session) {
+          localStorage.setItem("trackit-offline-session", JSON.stringify(session));
+        } else {
+          localStorage.removeItem("trackit-offline-session");
+        }
+      }, [session]);
+
+      const triggerToast = (msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(null), 3500);
+      };
+
+      // Realtime Event Simulator
+      useEffect(() => {
+        if (!session) return;
+        const interval = setInterval(() => {
+          const otherEmps = Object.values(database.employees).filter(
+            e => e.employeeId !== session.employeeId
+          );
+          if (otherEmps.length === 0) return;
+
+          const randomEmp = otherEmps[Math.floor(Math.random() * otherEmps.length)];
+          const actions = ["checkin", "leave_apply", "doc_upload"];
+          const selectedAction = actions[Math.floor(Math.random() * actions.length)];
+
+          let logMsg = "";
+          if (selectedAction === "checkin") {
+            const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+            logMsg = `${randomEmp.name} checked in today at ${timeStr}.`;
+            const today = getTodayDateString();
+            if (!database.employees[randomEmp.employeeId].attendance[today]) {
+              setDatabase(prev => {
+                const next = { ...prev };
+                next.employees[randomEmp.employeeId].attendance[today] = "P";
+                return next;
+              });
+            }
+          } else if (selectedAction === "leave_apply") {
+            const types = ["Paid", "Sick", "Unpaid"];
+            const type = types[Math.floor(Math.random() * types.length)];
+            logMsg = `${randomEmp.name} submitted a new ${type} leave request.`;
+            const reqId = "L-" + Date.now();
+            setDatabase(prev => {
+              const next = { ...prev };
+              next.employees[randomEmp.employeeId].leaveRequests.push({
+                id: reqId,
+                type: type,
+                start: offsetDateString(3),
+                end: offsetDateString(4),
+                remarks: "Urgent family commitment",
+                status: "Pending"
+              });
+              return next;
+            });
+          } else {
+            logMsg = `${randomEmp.name} successfully uploaded 'ID_Verification_Document.pdf'.`;
+            setDatabase(prev => {
+              const next = { ...prev };
+              if (!next.employees[randomEmp.employeeId].documents.includes("ID_Verification_Document.pdf")) {
+                next.employees[randomEmp.employeeId].documents.push("ID_Verification_Document.pdf");
+              }
+              return next;
+            });
+          }
+
+          const newLog = {
+            id: "log-" + Date.now(),
+            timestamp: "Just now",
+            type: selectedAction === "leave_apply" ? "leave" : selectedAction === "doc_upload" ? "onboarding" : "attendance",
+            message: logMsg,
+            employeeId: randomEmp.employeeId,
+            employeeName: randomEmp.name
+          };
+
+          setActivityLogs(prev => [newLog, ...prev.slice(0, 7)]);
+          triggerToast(logMsg);
+        }, 20000);
+
+        return () => clearInterval(interval);
+      }, [session, database]);
+
+      const handleLoginSuccess = (employeeId, role) => {
+        setSession({ employeeId, role });
+        setView("dashboard");
+        setSelectedEmpId(null);
+        setEditingProfile(false);
+        triggerToast(`Welcome back, ${database.employees[employeeId].name.split(" ")[0]}!`);
+      };
+
+      const handleRegisterSuccess = (updatedDb, employeeId, role) => {
+        setDatabase(updatedDb);
+        setSession({ employeeId, role });
+        setView("dashboard");
+        setSelectedEmpId(null);
+        setEditingProfile(false);
+        triggerToast("Registration approved! Welcome to your offline HR system.");
+      };
+
+      const handleSignOut = () => {
+        setSession(null);
+        setShowSignoutModal(false);
+        setSelectedEmpId(null);
+        setView("dashboard");
+        triggerToast("You have been securely signed out.");
+      };
+
+      const getActiveEmployee = () => {
+        if (!session) return null;
+        const targetId = (session.role === "HR" && selectedEmpId) ? selectedEmpId : session.employeeId;
+        return database.employees[targetId] || database.employees[session.employeeId];
+      };
+
+      const handleCheckIn = () => {
+        const emp = getActiveEmployee();
+        const today = getTodayDateString();
+        const timeNow = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+
+        setDatabase(prev => {
+          const next = { ...prev };
+          next.employees[emp.employeeId].attendance[today] = "P";
+          next.employees[emp.employeeId]._checkInTime = timeNow;
+          next.employees[emp.employeeId]._checkOutTime = null;
+          return next;
+        });
+        triggerToast("Checked in successfully. Welcome to work!");
+      };
+
+      const handleCheckOut = () => {
+        const emp = getActiveEmployee();
+        const timeNow = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+
+        setDatabase(prev => {
+          const next = { ...prev };
+          next.employees[emp.employeeId]._checkOutTime = timeNow;
+          return next;
+        });
+        triggerToast("Checked out successfully. Have a nice evening!");
+      };
+
+      const handleApplyLeave = (type, remarks) => {
+        if (!leaveRangeStart) {
+          triggerToast("Please pick at least one date on the calendar first.");
+          return;
+        }
+        const emp = getActiveEmployee();
+        const newReq = {
+          id: "L-" + Date.now(),
+          type,
+          start: leaveRangeStart,
+          end: leaveRangeEnd || leaveRangeStart,
+          remarks: remarks || "Personal reason",
+          status: "Pending"
+        };
+
+        setDatabase(prev => {
+          const next = { ...prev };
+          next.employees[emp.employeeId].leaveRequests.push(newReq);
+          return next;
+        });
+
+        setLeaveRangeStart(null);
+        setLeaveRangeEnd(null);
+        triggerToast("Leave request submitted successfully.");
+      };
+
+      const handleReviewLeave = (empId, reqId, action, comment) => {
+        setDatabase(prev => {
+          const next = { ...prev };
+          const emp = next.employees[empId];
+          const req = emp.leaveRequests.find(r => r.id === reqId);
+          if (req) {
+            req.status = action;
+            req.comment = comment;
+
+            if (action === "Approved") {
+              let current = new Date(req.start);
+              const end = new Date(req.end);
+              while (current <= end) {
+                const formatted = current.toISOString().slice(0, 10);
+                emp.attendance[formatted] = "L";
+                current.setDate(current.getDate() + 1);
+              }
+            }
+          }
+          return next;
+        });
+        triggerToast(`Leave request ${action.toLowerCase()} successfully.`);
+      };
+
+      // Smart client-side Copilot response generator
+      const handleCopilotSend = (text) => {
+        if (!text.trim() || isCopilotLoading) return;
+
+        const userMsg = { id: "msg-" + Date.now(), role: 'user', text };
+        setCopilotMessages(prev => [...prev, userMsg]);
+        setCopilotInput("");
+        setIsCopilotLoading(true);
+
+        setTimeout(() => {
+          const query = text.toLowerCase().trim();
+          let responseText = "";
+
+          if (query.includes("sayan")) {
+            const sayan = database.employees.E101;
+            responseText = `**Sayan Kundu** is a **${sayan.jobTitle}** in the **${sayan.department}** department. 
+• **Email**: ${sayan.email}
+• **Phone**: ${sayan.phone}
+• **Address**: ${sayan.address}
+• **Salary Details**: Basic: ₹${sayan.salary.basic.toLocaleString("en-IN")}, HRA: ₹${sayan.salary.hra.toLocaleString("en-IN")}, Allowances: ₹${sayan.salary.allowances.toLocaleString("en-IN")}.
+• **Pending Leaves**: ${sayan.leaveRequests.filter(r => r.status === 'Pending').length} active requests.`;
+          } else if (query.includes("priya") || query.includes("admin")) {
+            const priya = database.employees.E100;
+            responseText = `**Priya Sharma** is the **${priya.jobTitle}** in the **${priya.department}** department.
+She holds administrative control.
+• **Email**: ${priya.email}
+• **Phone**: ${priya.phone}
+• **Address**: ${priya.address}
+• **Joining Date**: ${priya.joiningDate}`;
+          } else if (query.includes("rahit")) {
+            const rahit = database.employees.E103;
+            responseText = `**Rahit Das** is a **${rahit.jobTitle}** in the **${rahit.department}** department.
+• **Email**: ${rahit.email}
+• **Phone**: ${rahit.phone}
+• **Address**: ${rahit.address}
+• **Salary**: Net Salary ₹${(rahit.salary.basic + rahit.salary.hra + rahit.salary.allowances - rahit.salary.deductions).toLocaleString("en-IN")}.`;
+          } else if (query.includes("soham")) {
+            const soham = database.employees.E102;
+            responseText = `**Soham Bera** is a **Product Designer** in the **Design** department.
+• **Email**: ${soham.email}
+• **Phone**: ${soham.phone}
+• **Address**: ${soham.address}
+• **Attendance Rate**: 85% presence record in this cycle.`;
+          } else if (query.includes("present") || query.includes("attendance")) {
+            const today = getTodayDateString();
+            const presentList = Object.values(database.employees)
+              .filter(e => e.attendance[today] === "P")
+              .map(e => e.name);
+            if (presentList.length > 0) {
+              responseText = `**Employees checked-in today:**\n` + presentList.map(name => `• ${name}`).join("\n");
+            } else {
+              responseText = `No employees have marked their attendance yet today. Feel free to mark yours on the **Attendance** page!`;
+            }
+          } else if (query.includes("leave") || query.includes("pending")) {
+            const pendingList = [];
+            Object.values(database.employees).forEach(emp => {
+              emp.leaveRequests.forEach(req => {
+                if (req.status === "Pending") {
+                  pendingList.push({ name: emp.name, type: req.type, start: req.start, end: req.end });
+                }
+              });
+            });
+
+            if (pendingList.length > 0) {
+              responseText = `**Pending Leave Requests:**\n` + pendingList.map(r => `• **${r.name}**: ${r.type} leave (${r.start} to ${r.end})`).join("\n") + `\n\nHR Administrators can approve these under the **Review Approvals** tab.`;
+            } else {
+              responseText = `Great! There are no pending leave requests awaiting authorization.`;
+            }
+          } else {
+            responseText = `Hi there! I am **Sakha**, your offline HR Copilot. Here are some quick things you can ask me:
+• "Who is Sayan Kundu?"
+• "Who is present today?"
+• "Are there pending leaves?"
+• "Show me Rahit's contact"
+
+You can navigate to the different sections (Dashboard, Attendance, Leaves, Payroll, Team Directory, Approvals) using the sidebar. All your offline state will be securely saved!`;
+          }
+
+          setCopilotMessages(prev => [
+            ...prev,
+            { id: "msg-bot-" + Date.now(), role: 'model', text: responseText }
+          ]);
+          setIsCopilotLoading(false);
+        }, 800);
+      };
+
+      const suggestions = [
+        { label: "Who is Sayan Kundu?", text: "Who is Sayan Kundu?" },
+        { label: "Who is present today?", text: "Who is present today?" },
+        { label: "Are there pending leaves?", text: "Are there pending leaves?" },
+        { label: "Tell me about Soham", text: "Tell me about Soham" }
+      ];
+
+      // Export current database to a JSON file
+      const exportDataJSON = () => {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(database, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `trackit_database_export.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+        triggerToast("Corporate database exported successfully.");
+      };
+
+      if (!session) {
+        return (
+          <AuthPortal 
+            database={database}
+            onLoginSuccess={handleLoginSuccess}
+            onRegisterSuccess={handleRegisterSuccess}
+            toastMsg={toastMsg}
+          />
+        );
+      }
+
+      const currentUser = database.employees[session.employeeId];
+      const activeEmp = getActiveEmployee();
+
+      return (
+        <div className="min-h-screen bg-paper flex md:flex-row flex-col antialiased text-ink">
+          
+          {/* Toast Notification */}
+          {toastMsg && (
+            <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-ink-soft text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 border border-border-gray max-w-sm w-full text-xs font-medium">
+              <span className="w-2 h-2 rounded-full bg-primary-orange animate-ping"></span>
+              <p className="flex-1">{toastMsg}</p>
+            </div>
+          )}
+
+          {/* Sign Out Modal */}
+          {showSignoutModal && (
+            <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white max-w-sm w-full rounded-2xl p-6 border border-border-gray shadow-2xl text-center">
+                <div className="w-12 h-12 rounded-full bg-coral-tint text-coral-brand mx-auto flex items-center justify-center mb-3">
+                  <Icons.LogOut />
+                </div>
+                <h3 className="font-serif font-bold text-lg text-ink">Sign Out, {currentUser.name.split(" ")[0]}?</h3>
+                <p className="text-xs text-slate-gray mt-1 leading-relaxed">
+                  You can sign back in at any time with your credentials. Your offline sandbox database progress is preserved!
+                </p>
+                <div className="flex gap-3 mt-5">
+                  <button onClick={() => setShowSignoutModal(false)} className="flex-1 py-2 rounded-xl border border-border-gray text-xs font-semibold hover:bg-neutral-tint cursor-pointer">
+                    Stay
+                  </button>
+                  <button onClick={handleSignOut} className="flex-1 py-2 rounded-xl bg-gradient-to-br from-coral-brand to-red-600 text-white text-xs font-semibold cursor-pointer shadow-md">
+                    Sign Out
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Print/View Payslip Modal */}
+          {viewPayslipFor && (
+            <div className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+              <div className="bg-white max-w-2xl w-full rounded-2xl p-6 border border-border-gray shadow-2xl relative">
+                <button onClick={() => setViewPayslipFor(null)} className="absolute right-4 top-4 p-1 hover:bg-neutral-tint rounded-full text-slate-gray">
+                  <Icons.X />
+                </button>
+                
+                <div id="printable-payslip" class="p-4">
+                  <div class="flex justify-between items-start border-b-2 border-border-gray pb-4 mb-4">
+                    <div>
+                      <h2 class="font-serif font-bold text-xl text-ink">TRACKIT ENTERPRISES</h2>
+                      <p class="text-xs text-slate-gray">Offline Workspace Demonstration, WB</p>
+                    </div>
+                    <div class="text-right">
+                      <span class="font-mono text-[10px] bg-neutral-tint px-2 py-1 rounded">PAYSLIP #TX-{Date.now().toString().slice(-6)}</span>
+                      <p class="text-xs text-slate-gray mt-1">Date: {new Date().toLocaleDateString("en-IN")}</p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-4 text-xs text-slate-gray mb-6">
+                    <div>
+                      <p><strong>Employee Name:</strong> {viewPayslipFor.name}</p>
+                      <p><strong>Employee ID:</strong> {viewPayslipFor.employeeId}</p>
+                      <p><strong>Designation:</strong> {viewPayslipFor.jobTitle}</p>
+                    </div>
+                    <div>
+                      <p><strong>Department:</strong> {viewPayslipFor.department}</p>
+                      <p><strong>Joining Date:</strong> {viewPayslipFor.joiningDate}</p>
+                      <p><strong>E-mail:</strong> {viewPayslipFor.email}</p>
+                    </div>
+                  </div>
+
+                  <div class="border border-border-gray rounded-xl overflow-hidden mb-6">
+                    <table class="w-full text-xs text-left">
+                      <thead class="bg-neutral-tint text-slate-gray uppercase font-bold text-[10px]">
+                        <tr>
+                          <th class="p-3">Salary Component</th>
+                          <th class="p-3 text-right">Amount (INR)</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-border-gray">
+                        <tr>
+                          <td class="p-3">Basic Salary</td>
+                          <td class="p-3 text-right">₹{viewPayslipFor.salary.basic.toLocaleString("en-IN")}</td>
+                        </tr>
+                        <tr>
+                          <td class="p-3">House Rent Allowance (HRA)</td>
+                          <td class="p-3 text-right">₹{viewPayslipFor.salary.hra.toLocaleString("en-IN")}</td>
+                        </tr>
+                        <tr>
+                          <td class="p-3">Special & Travel Allowances</td>
+                          <td class="p-3 text-right">₹{viewPayslipFor.salary.allowances.toLocaleString("en-IN")}</td>
+                        </tr>
+                        <tr class="text-red-600 bg-red-50/30">
+                          <td class="p-3">Deductions (TDS / PF)</td>
+                          <td class="p-3 text-right">- ₹{viewPayslipFor.salary.deductions.toLocaleString("en-IN")}</td>
+                        </tr>
+                        <tr class="bg-teal-50/30 font-bold text-teal-dark text-sm">
+                          <td class="p-3">Net Payable Amount</td>
+                          <td class="p-3 text-right">₹{(viewPayslipFor.salary.basic + viewPayslipFor.salary.hra + viewPayslipFor.salary.allowances - viewPayslipFor.salary.deductions).toLocaleString("en-IN")}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <p class="text-[10px] text-slate-light text-center">This is a system generated receipt of your sandbox database and is safe for offline reference.</p>
+                </div>
+
+                <div className="flex gap-3 justify-end mt-4 border-t border-border-gray pt-4">
+                  <button onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-ink text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+                    <Icons.Download size={14} /> Print payslip
+                  </button>
+                  <button onClick={() => setViewPayslipFor(null)} className="px-4 py-2 rounded-xl border border-border-gray text-xs font-semibold hover:bg-neutral-tint cursor-pointer">
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Sidebar */}
+          <div className="md:w-60 w-full shrink-0 bg-white border-r border-border-gray sticky top-0 h-auto md:h-screen flex flex-col p-5 justify-between">
+            <div>
+              <div className="flex items-center gap-2 mb-8">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-orange to-primary-dark flex items-center justify-center shadow-md">
+                  <Icons.ShieldCheck size={16} className="text-white" />
+                </div>
+                <span className="font-serif font-bold text-lg tracking-wide text-ink">TrackIt Offline</span>
+              </div>
+
+              <nav className="space-y-1.5">
+                {[
+                  { id: "dashboard", label: "Dashboard", icon: Icons.Home },
+                  { id: "profile", label: "My Profile", icon: Icons.User },
+                  { id: "attendance", label: "Attendance", icon: Icons.Clock },
+                  { id: "leave", label: "Leave Requests", icon: Icons.Calendar },
+                  { id: "payroll", label: "Payroll", icon: Icons.Wallet },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setView(item.id);
+                        setSelectedEmpId(null);
+                        setEditingProfile(false);
+                        setEditSalaryFor(null);
+                      }}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        view === item.id && !selectedEmpId
+                          ? "bg-ink text-white shadow-md"
+                          : "text-slate-gray hover:bg-neutral-tint hover:text-ink"
+                      }`}
+                    >
+                      <Icon />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+
+                {session.role === "HR" && (
+                  <div className="pt-4 border-t border-border-gray mt-4 space-y-1.5">
+                    <span className="block text-[10px] font-bold text-slate-light uppercase tracking-wider pl-3.5 mb-1">HR Administration</span>
+                    <button
+                      onClick={() => {
+                        setView("employees");
+                        setSelectedEmpId(null);
+                      }}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        view === "employees"
+                          ? "bg-ink text-white shadow-md"
+                          : "text-slate-gray hover:bg-neutral-tint hover:text-ink"
+                      }`}
+                    >
+                      <Icons.Users />
+                      <span>Team Directory</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setView("approvals");
+                        setSelectedEmpId(null);
+                      }}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        view === "approvals"
+                          ? "bg-ink text-white shadow-md"
+                          : "text-slate-gray hover:bg-neutral-tint hover:text-ink"
+                      }`}
+                    >
+                      <Icons.CheckCircle2 />
+                      <span>Review Approvals</span>
+                    </button>
+                  </div>
+                )}
+              </nav>
+            </div>
+
+            {/* Sidebar Footer User Info */}
+            <div className="border-t border-border-gray pt-4 mt-6">
+              <div className="flex items-center gap-3 mb-3 pl-1">
+                {currentUser.profilePic ? (
+                  <img src={currentUser.profilePic} className="w-8 h-8 rounded-full object-cover border border-border-gray" />
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-primary-tint text-primary-dark font-bold text-xs flex items-center justify-center">
+                    {currentUser.name.split(" ").map(w => w[0]).join("")}
+                  </div>
+                )}
+                <div>
+                  <p className="text-xs font-bold text-ink leading-tight">{currentUser.name}</p>
+                  <p className="text-[10px] text-slate-light">{currentUser.role === 'HR' ? "HR Officer" : currentUser.jobTitle}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowSignoutModal(true)}
+                className="w-full py-2 bg-paper text-slate-gray hover:text-red-600 hover:bg-coral-tint/30 transition-all rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer border border-border-gray hover:border-coral-brand/20"
+              >
+                <Icons.LogOut />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Main Area */}
+          <main className="flex-1 p-6 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+            {session.role === "HR" && selectedEmpId && (
+              <button onClick={() => setSelectedEmpId(null)} className="inline-flex items-center gap-1 text-xs text-slate-gray hover:text-ink font-bold mb-4 cursor-pointer">
+                <Icons.ChevronLeft /> Back to Administration Control
+              </button>
+            )}
+
+            {/* ROUTE: DASHBOARD */}
+            {view === "dashboard" && (
+              <div>
+                {/* Hero Banner */}
+                <div className="relative rounded-2xl overflow-hidden mb-6 p-6 md:p-8 text-white min-h-[180px] flex items-center justify-between shadow-lg">
+                  <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1497366216548-37526070297c?w=1200&auto=format&fit=crop&q=80')` }}></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-[#1F3A3A]/90 to-teal-dark/70"></div>
+                  <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-5 justify-between w-full">
+                    <div className="flex items-center gap-4">
+                      {activeEmp.profilePic ? (
+                        <img src={activeEmp.profilePic} className="w-16 h-16 rounded-full object-cover border-2 border-white/20" />
+                      ) : (
+                        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary-orange to-primary-dark font-serif font-bold text-lg flex items-center justify-center">
+                          {activeEmp.name.split(" ").map(w => w[0]).join("")}
+                        </div>
+                      )}
+                      <div>
+                        <h1 className="font-serif font-bold text-2xl md:text-3xl">Hello, {activeEmp.name.split(" ")[0]}!</h1>
+                        <p className="text-slate-light text-xs mt-1">{activeEmp.jobTitle} · {activeEmp.department}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-2 items-center">
+                      <button onClick={exportDataJSON} className="flex items-center gap-1.5 bg-white/10 border border-white/15 hover:bg-white/20 text-white px-3.5 py-2.5 rounded-xl text-xs font-semibold transition shadow backdrop-blur-md">
+                        <Icons.Download size={13} /> Export Sandbox Database
+                      </button>
+                      <div className="flex items-center gap-2 bg-teal-tint/25 border border-white/15 px-3.5 py-2.5 rounded-xl backdrop-blur-md">
+                        <span className="font-mono text-xs font-semibold text-[#7EE0D3] tracking-wider">
+                          {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Grid stats */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+                  <div className="bg-white border border-border-gray rounded-2xl p-5 shadow-sm">
+                    <p className="text-[10px] font-bold text-slate-light tracking-wider uppercase">Attendance Rate</p>
+                    <span className="font-serif text-3xl font-bold text-ink block mt-1.5">
+                      {Math.round((Object.values(activeEmp.attendance).filter(st => st === 'P').length / (Object.keys(activeEmp.attendance).length || 1)) * 100)}%
+                    </span>
+                    <p className="text-[10.5px] text-slate-gray mt-1 font-semibold">Active Cycle Marks</p>
+                  </div>
+
+                  <div className="bg-white border border-border-gray rounded-2xl p-5 shadow-sm">
+                    <p className="text-[10px] font-bold text-slate-light tracking-wider uppercase">Pending Leaves</p>
+                    <span className="font-serif text-3xl font-bold text-ink block mt-1.5">
+                      {activeEmp.leaveRequests.filter(r => r.status === 'Pending').length}
+                    </span>
+                    <p className="text-[10.5px] text-slate-gray mt-1 font-semibold">Awaiting Review Decisions</p>
+                  </div>
+
+                  <div className="bg-white border border-border-gray rounded-2xl p-5 shadow-sm">
+                    <p className="text-[10px] font-bold text-slate-light tracking-wider uppercase">Estimated Net Pay</p>
+                    <span className="font-serif text-3xl font-bold text-ink block mt-1.5">
+                      ₹{(activeEmp.salary.basic + activeEmp.salary.hra + activeEmp.salary.allowances - activeEmp.salary.deductions).toLocaleString("en-IN")}
+                    </span>
+                    <p className="text-[10.5px] text-slate-gray mt-1 font-semibold">Credited on Month End</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Weekly Strip */}
+                  <div className="bg-white rounded-2xl border border-border-gray p-5 shadow-sm">
+                    <h3 className="font-serif font-bold text-md text-ink mb-1">Weekly Presence Strip</h3>
+                    <p className="text-xs text-slate-gray mb-4">Latest 7 working days attendance tracking status.</p>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <div className="flex gap-2">
+                        {Array.from({ length: 7 }).map((_, idx) => {
+                          const d = new Date();
+                          d.setDate(d.getDate() - (6 - idx));
+                          const dateStr = formatDateString(d);
+                          const dowStr = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
+                          const status = activeEmp.attendance[dateStr];
+
+                          const colors = {
+                            P: "bg-teal-tint text-teal-dark border-teal-dark/20",
+                            A: "bg-coral-tint text-coral-brand border-coral-brand/20",
+                            H: "bg-amber-tint text-amber-brand border-amber-brand/20",
+                            L: "bg-blue-tint text-blue-brand border-blue-brand/20",
+                          };
+
+                          return (
+                            <div key={idx} className={`w-12 h-16 rounded-xl border flex flex-col items-center justify-center shadow-xs ${status ? colors[status] : "bg-neutral-tint text-slate-gray border-border-gray"}`}>
+                              <span className="text-[10px] font-bold uppercase">{dowStr}</span>
+                              <div className={`w-2 h-2 rounded-full mt-2 ${status ? "bg-current" : "bg-slate-light"}`}></div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center gap-3 sm:ml-auto">
+                        <div className="text-right">
+                          <span className="text-xs font-bold text-ink block">Presence</span>
+                          <span className="text-[10px] text-slate-light">Target 90%+</span>
+                        </div>
+                        <div className="w-12 h-12 rounded-full border-4 border-teal-brand/25 border-t-teal-brand flex items-center justify-center font-mono text-xs font-bold text-ink">
+                          {Math.round((Object.values(activeEmp.attendance).filter(st => st === 'P').length / (Object.keys(activeEmp.attendance).length || 1)) * 100)}%
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Activity log feed */}
+                  <div className="bg-white rounded-2xl border border-border-gray p-5 shadow-sm">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="font-serif font-bold text-md text-ink">Live Activity Logs</h3>
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-dark">
+                        <span className="w-1.5 h-1.5 rounded-full bg-teal-brand animate-pulse"></span> Active Feed
+                      </span>
+                    </div>
+                    <div className="space-y-3 h-[120px] overflow-y-auto pr-1">
+                      {activityLogs.map((log) => (
+                        <div key={log.id} className="flex gap-2 text-xs border-b border-border-gray/50 pb-2 last:border-0 last:pb-0">
+                          <span className="text-[10px] font-semibold text-slate-light pt-0.5 shrink-0 w-16">{log.timestamp}</span>
+                          <p className="text-slate-gray flex-1">
+                            <strong className="text-ink font-bold">{log.employeeName}</strong>: {log.message}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* HR Workforce Status */}
+                {session.role === "HR" && !selectedEmpId && (
+                  <div className="bg-white rounded-2xl border border-border-gray p-5 shadow-sm mt-6">
+                    <h3 className="font-serif font-bold text-md text-ink mb-1">Company Workforce Status</h3>
+                    <p className="text-xs text-slate-gray mb-4">Click "Manage Workspace" to view, edit salaries, or check paperwork records.</p>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-border-gray text-slate-gray text-[11px] uppercase tracking-wider">
+                            <th className="pb-3 pl-2">Employee</th>
+                            <th className="pb-3">Department</th>
+                            <th className="pb-3">Today Status</th>
+                            <th className="pb-3 text-right pr-2">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border-gray/50 text-xs text-slate-gray">
+                          {Object.values(database.employees).map((emp) => {
+                            const todayStatus = emp.attendance[getTodayDateString()];
+                            return (
+                              <tr key={emp.employeeId} className="hover:bg-neutral-tint/40">
+                                <td className="py-3 pl-2 flex items-center gap-2.5">
+                                  {emp.profilePic ? (
+                                    <img src={emp.profilePic} className="w-8 h-8 rounded-full object-cover" />
+                                  ) : (
+                                    <div className="w-8 h-8 rounded-full bg-primary-tint text-primary-dark font-bold flex items-center justify-center">
+                                      {emp.name.split(" ").map(w => w[0]).join("")}
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="font-bold text-ink">{emp.name}</p>
+                                    <p className="text-[10px] text-slate-light">{emp.jobTitle}</p>
+                                  </div>
+                                </td>
+                                <td>{emp.department}</td>
+                                <td>
+                                  {todayStatus ? (
+                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${todayStatus === "P" ? "bg-teal-tint text-teal-dark" : "bg-blue-tint text-blue-brand"}`}>
+                                      {todayStatus === "P" ? "Present" : todayStatus === "L" ? "Leave Approved" : "Sick/Half-Day"}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-light">Not Signed In</span>
+                                  )}
+                                </td>
+                                <td className="text-right pr-2">
+                                  <button onClick={() => setSelectedEmpId(emp.employeeId)} className="px-2.5 py-1 text-[11px] font-bold border border-border-gray hover:border-ink hover:text-ink rounded-lg cursor-pointer">
+                                    Manage Workspace
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ROUTE: PROFILE */}
+            {view === "profile" && (
+              <div className="bg-white rounded-2xl border border-border-gray p-6 shadow-sm">
+                <div className="flex items-center justify-between border-b border-border-gray pb-4 mb-6">
+                  <div>
+                    <h2 className="font-serif text-xl font-bold text-ink">Corporate Profile Details</h2>
+                    <p className="text-xs text-slate-gray">Securely review or update active employee records.</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (editingProfile) {
+                        setDatabase(prev => {
+                          const next = { ...prev };
+                          next.employees[activeEmp.employeeId] = activeEmp;
+                          return next;
+                        });
+                        setEditingProfile(false);
+                        triggerToast("Profile contacts saved successfully.");
+                      } else {
+                        setEditingProfile(true);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-br from-primary-orange to-primary-dark text-white font-bold text-xs shadow-md shadow-primary-orange/10 cursor-pointer"
+                  >
+                    {editingProfile ? "Save Settings" : "Edit Contact details"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  <div className="flex flex-col items-center border-r border-border-gray/50 pr-4 text-center">
+                    <div className="relative mb-4">
+                      {activeEmp.profilePic ? (
+                        <img src={activeEmp.profilePic} className="w-28 h-28 rounded-full object-cover border-4 border-border-gray" />
+                      ) : (
+                        <div className="w-28 h-28 rounded-full bg-primary-tint text-primary-dark font-serif font-bold text-4xl flex items-center justify-center">
+                          {activeEmp.name.split(" ").map(w => w[0]).join("")}
+                        </div>
+                      )}
+                      
+                      <label className="absolute bottom-1 right-1 p-2 bg-gradient-to-br from-primary-orange to-primary-dark text-white rounded-full shadow-lg hover:scale-110 cursor-pointer">
+                        <Icons.Camera />
+                        <input
+                          type="file" accept="image/*" className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              const r = new FileReader();
+                              r.onload = () => {
+                                setDatabase(prev => {
+                                  const next = { ...prev };
+                                  next.employees[activeEmp.employeeId].profilePic = r.result;
+                                  return next;
+                                });
+                                triggerToast("Profile picture updated successfully.");
+                              };
+                              r.readAsDataURL(file);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <h3 className="font-serif font-bold text-md text-ink">{activeEmp.name}</h3>
+                    <p className="text-xs text-slate-light font-medium mt-0.5">{activeEmp.jobTitle}</p>
+                    <span className="inline-flex mt-3 px-3 py-0.5 rounded-full bg-teal-tint text-teal-dark text-[10px] font-bold">
+                      {activeEmp.role === 'HR' ? "HR Officer (Admin)" : "Employee Workspace"}
+                    </span>
+                  </div>
+
+                  <div className="md:col-span-2 space-y-4 text-xs text-slate-gray">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block font-bold text-slate-light mb-1">Full Name</label>
+                        <input type="text" disabled value={activeEmp.name} className="w-full bg-neutral-tint text-ink border border-border-gray rounded-xl px-3 py-2 outline-none" />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-light mb-1">Corporate Email Address</label>
+                        <input type="text" disabled value={activeEmp.email} className="w-full bg-neutral-tint text-ink border border-border-gray rounded-xl px-3 py-2 outline-none" />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block font-bold text-slate-light mb-1">Contact Phone</label>
+                        <input
+                          type="text" disabled={!editingProfile} value={activeEmp.phone}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDatabase(prev => {
+                              const next = { ...prev };
+                              next.employees[activeEmp.employeeId].phone = val;
+                              return next;
+                            });
+                          }}
+                          className={`w-full bg-paper text-ink border border-border-gray rounded-xl px-3 py-2 outline-none ${editingProfile ? "ring-2 ring-primary-orange/20" : ""}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-light mb-1">Employee Workspace ID</label>
+                        <input type="text" disabled value={activeEmp.employeeId} className="w-full bg-neutral-tint text-ink border border-border-gray rounded-xl px-3 py-2 outline-none" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-light mb-1">Residential Home Address</label>
+                      <input
+                        type="text" disabled={!editingProfile} value={activeEmp.address}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDatabase(prev => {
+                            const next = { ...prev };
+                            next.employees[activeEmp.employeeId].address = val;
+                            return next;
+                          });
+                        }}
+                        className={`w-full bg-paper text-ink border border-border-gray rounded-xl px-3 py-2 outline-none ${editingProfile ? "ring-2 ring-primary-orange/20" : ""}`}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border-gray">
+                      <div>
+                        <span className="block font-bold text-slate-light">Active Corporate Department</span>
+                        <span className="text-sm font-bold text-ink block mt-0.5">{activeEmp.department}</span>
+                      </div>
+                      <div>
+                        <span className="block font-bold text-slate-light">Joining Date Milestone</span>
+                        <span className="text-sm font-mono text-ink block mt-0.5">{activeEmp.joiningDate}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ROUTE: ATTENDANCE */}
+            {view === "attendance" && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-border-gray p-5 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <h2 className="font-serif text-lg font-bold text-ink">Sign Attendance Shift</h2>
+                    <p className="text-xs text-slate-gray mb-4">Mark daily presence with instant geostamp verification.</p>
+                    
+                    <div className="bg-neutral-tint p-4 rounded-xl border border-border-gray/50 mb-5 text-center">
+                      <p className="text-[10px] font-bold text-slate-light uppercase tracking-wider">Today Attendance State</p>
+                      <span className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold mt-1.5 ${activeEmp.attendance[getTodayDateString()] ? "bg-teal-tint text-teal-dark" : "bg-coral-tint text-coral-brand animate-pulse"}`}>
+                        {activeEmp.attendance[getTodayDateString()] ? "SHIFT PRESENCE SIGNED" : "SIGN SHIFT PENDING"}
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      <button
+                        onClick={handleCheckIn}
+                        disabled={!!activeEmp.attendance[getTodayDateString()]}
+                        className="w-full py-3 bg-gradient-to-br from-primary-orange to-primary-dark text-white rounded-xl text-xs font-bold shadow-md hover:scale-102 transition duration-200 cursor-pointer disabled:opacity-50"
+                      >
+                        Sign Punch-In
+                      </button>
+
+                      {activeEmp.attendance[getTodayDateString()] === "P" && (
+                        <button
+                          onClick={handleCheckOut}
+                          disabled={!!activeEmp._checkOutTime}
+                          className="w-full py-3 border border-border-gray hover:border-ink hover:text-ink rounded-xl text-xs font-bold transition duration-200 cursor-pointer disabled:opacity-50"
+                        >
+                          {activeEmp._checkOutTime ? `Checked Out at ${activeEmp._checkOutTime}` : "Sign Punch-Out"}
+                        </button>
+                      )}
+                    </div>
+
+                    {activeEmp._checkInTime && (
+                      <div className="mt-6 space-y-2 text-xs border-t border-border-gray/50 pt-4">
+                        <div className="flex justify-between">
+                          <span className="text-slate-light font-medium">Shift Punch-In Recorded:</span>
+                          <span className="font-mono text-ink font-bold">{activeEmp._checkInTime}</span>
+                        </div>
+                        {activeEmp._checkOutTime && (
+                          <div className="flex justify-between">
+                            <span className="text-slate-light font-medium">Shift Punch-Out Recorded:</span>
+                            <span className="font-mono text-ink font-bold">{activeEmp._checkOutTime}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-border-gray p-5 shadow-sm">
+                  <h3 className="font-serif font-bold text-lg text-ink">Historical Presence Record</h3>
+                  <p className="text-xs text-slate-gray mb-4">View marked status indicators across the previous days cycle.</p>
+                  
+                  <div className="grid grid-cols-5 gap-3">
+                    {Object.entries(activeEmp.attendance).map(([date, status]) => (
+                      <div key={date} className="border border-border-gray/50 p-3 rounded-xl flex flex-col justify-between items-center text-center">
+                        <span className="font-mono text-[10px] text-slate-light">{date.slice(5)}</span>
+                        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs mt-1.5 ${
+                          status === 'P' ? 'bg-teal-tint text-teal-dark' :
+                          status === 'A' ? 'bg-coral-tint text-coral-brand' :
+                          status === 'L' ? 'bg-blue-tint text-blue-brand' : 'bg-amber-tint text-amber-brand'
+                        }`}>
+                          {status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ROUTE: LEAVES */}
+            {view === "leave" && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Apply form & calendar selection */}
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-border-gray p-5 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <h2 className="font-serif text-lg font-bold text-ink">Apply for leave</h2>
+                    <p className="text-xs text-slate-gray mb-4">Click dates on the calendar inside calendar sheet to formulate ranges.</p>
+                    
+                    <div className="space-y-4">
+                      {/* Interactive range display */}
+                      <div className="grid grid-cols-2 gap-2 text-center text-xs">
+                        <div className="bg-neutral-tint p-2 rounded-xl">
+                          <span className="text-[9px] font-bold text-slate-light block">START DATE</span>
+                          <span className="font-mono text-ink font-bold">{leaveRangeStart || "Click Day"}</span>
+                        </div>
+                        <div className="bg-neutral-tint p-2 rounded-xl">
+                          <span className="text-[9px] font-bold text-slate-light block">END DATE</span>
+                          <span className="font-mono text-ink font-bold">{leaveRangeEnd || "Click Day"}</span>
+                        </div>
+                      </div>
+
+                      {/* Input comments */}
+                      <div>
+                        <label className="block text-xs font-bold text-slate-gray mb-1">Reason / Remarks</label>
+                        <textarea id="leave-remarks" placeholder="Provide reason for absence..." className="w-full text-xs bg-paper border border-border-gray focus:border-primary-orange focus:ring-1 focus:ring-primary-orange/40 rounded-xl px-3 py-2 outline-none h-20 resize-none"></textarea>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        {['Paid', 'Sick', 'Unpaid'].map(type => (
+                          <button
+                            key={type}
+                            onClick={() => {
+                              const rem = document.getElementById("leave-remarks").value;
+                              handleApplyLeave(type, rem);
+                              document.getElementById("leave-remarks").value = "";
+                            }}
+                            className="py-2.5 rounded-xl bg-gradient-to-br from-primary-orange to-primary-dark text-white font-bold text-[11px] shadow-sm hover:scale-[1.02] cursor-pointer"
+                          >
+                            {type}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-border-gray p-5 shadow-sm">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="font-serif font-bold text-lg text-ink">Select Calendar Range</h3>
+                    <div className="flex gap-2 text-slate-gray">
+                      <button onClick={() => setCalMonthOffset(prev => prev - 1)} className="p-1 border border-border-gray rounded hover:bg-neutral-tint cursor-pointer"><Icons.ChevronLeft /></button>
+                      <button onClick={() => setCalMonthOffset(prev => prev + 1)} className="p-1 border border-border-gray rounded hover:bg-neutral-tint cursor-pointer"><Icons.ChevronRight /></button>
+                    </div>
+                  </div>
+
+                  {/* Leave Sheet Calendars */}
+                  <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+                    {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => <span key={d} className="font-bold text-slate-light uppercase text-[10px] pb-1">{d}</span>)}
+                    
+                    {/* Mock Days formulation */}
+                    {Array.from({ length: 31 }).map((_, idx) => {
+                      const day = idx + 1;
+                      const dateObj = new Date();
+                      dateObj.setDate(dateObj.getDate() + calMonthOffset * 15);
+                      dateObj.setDate(day);
+                      const formatted = formatDateString(dateObj);
+                      
+                      const isSelected = leaveRangeStart === formatted || leaveRangeEnd === formatted || (leaveRangeStart && leaveRangeEnd && formatted > leaveRangeStart && formatted < leaveRangeEnd);
+
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            if (!leaveRangeStart || (leaveRangeStart && leaveRangeEnd)) {
+                              setLeaveRangeStart(formatted);
+                              setLeaveRangeEnd(null);
+                            } else {
+                              if (formatted < leaveRangeStart) {
+                                setLeaveRangeStart(formatted);
+                              } else {
+                                setLeaveRangeEnd(formatted);
+                              }
+                            }
+                          }}
+                          className={`p-2.5 rounded-xl font-semibold transition cursor-pointer text-center ${
+                            isSelected ? "bg-primary-orange text-white" : "bg-neutral-tint/30 hover:bg-neutral-tint/75"
+                          }`}
+                        >
+                          {day}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* My requests list */}
+                  <div className="mt-6 border-t border-border-gray/50 pt-5">
+                    <h4 className="font-serif font-bold text-sm text-ink mb-2">My leave logs</h4>
+                    {activeEmp.leaveRequests.length === 0 ? (
+                      <p className="text-xs text-slate-light">No submitted requests located.</p>
+                    ) : (
+                      <div className="space-y-3 max-h-[140px] overflow-y-auto">
+                        {activeEmp.leaveRequests.map(req => (
+                          <div key={req.id} className="border border-border-gray rounded-xl p-3 flex justify-between items-start text-xs">
+                            <div>
+                              <span className="font-bold text-ink">{req.type} leave</span>
+                              <p className="text-slate-gray text-[10px] mt-0.5">{req.start} to {req.end}</p>
+                              {req.comment && <p className="text-teal-dark font-medium bg-teal-tint/20 p-1 rounded mt-1.5">{req.comment}</p>}
+                            </div>
+                            <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] uppercase ${
+                              req.status === 'Approved' ? 'bg-teal-tint text-teal-dark' :
+                              req.status === 'Rejected' ? 'bg-coral-tint text-coral-brand' : 'bg-amber-tint text-amber-brand'
+                            }`}>{req.status}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ROUTE: PAYROLL */}
+            {view === "payroll" && (
+              <div className="bg-white rounded-2xl border border-border-gray p-5 shadow-sm">
+                <h2 className="font-serif text-xl font-bold text-ink mb-1">Corporate Payroll Worksheets</h2>
+                <p className="text-xs text-slate-gray mb-6">Inspect salary payouts and download print slips securely.</p>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-border-gray text-slate-gray font-bold uppercase tracking-wider text-[11px]">
+                        <th className="pb-3 pl-2">Pay cycle duration</th>
+                        <th className="pb-3">Basic Pay</th>
+                        <th className="pb-3">Allowances</th>
+                        <th className="pb-3 text-red-600">Deductions</th>
+                        <th className="pb-3 font-bold">Net payout</th>
+                        <th className="pb-3 text-right pr-2">Action logs</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border-gray text-slate-gray">
+                      <tr className="hover:bg-neutral-tint/30 font-medium">
+                        <td className="py-4 pl-2 font-bold text-ink">June 2026</td>
+                        <td>₹{activeEmp.salary.basic.toLocaleString("en-IN")}</td>
+                        <td>₹{(activeEmp.salary.hra + activeEmp.salary.allowances).toLocaleString("en-IN")}</td>
+                        <td className="text-red-500">- ₹{activeEmp.salary.deductions.toLocaleString("en-IN")}</td>
+                        <td className="font-bold text-teal-dark text-sm">₹{(activeEmp.salary.basic + activeEmp.salary.hra + activeEmp.salary.allowances - activeEmp.salary.deductions).toLocaleString("en-IN")}</td>
+                        <td className="text-right pr-2">
+                          <button onClick={() => setViewPayslipFor(activeEmp)} className="px-3 py-1.5 font-bold bg-ink text-white rounded-xl text-[10.5px] cursor-pointer flex items-center gap-1.5 ml-auto">
+                            <Icons.Download size={12} /> Generate Slip
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* ROUTE: TEAM DIRECTORY */}
+            {view === "employees" && session.role === "HR" && (
+              <div className="bg-white rounded-2xl border border-border-gray p-5 shadow-sm">
+                <h2 className="font-serif text-xl font-bold text-ink mb-1">Team Directory Overview</h2>
+                <p className="text-xs text-slate-gray mb-6">Manage all employee files, paper uploads, and salary structure adjustments.</p>
+
+                <div className="space-y-4">
+                  {Object.values(database.employees).map(emp => (
+                    <div key={emp.employeeId} className="border border-border-gray rounded-2xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:shadow-xs transition">
+                      <div className="flex items-center gap-3">
+                        {emp.profilePic ? (
+                          <img src={emp.profilePic} className="w-12 h-12 rounded-full object-cover border border-border-gray" />
+                        ) : (
+                          <div className="w-12 h-12 rounded-full bg-primary-tint text-primary-dark font-bold text-sm flex items-center justify-center">
+                            {emp.name.split(" ").map(w => w[0]).join("")}
+                          </div>
+                        )}
+                        <div>
+                          <h3 className="font-serif font-bold text-md text-ink">{emp.name}</h3>
+                          <p className="text-xs text-slate-light">{emp.jobTitle} · {emp.department}</p>
+                          <p className="text-[10px] text-slate-gray mt-1">ID: **{emp.employeeId}** | Email: **{emp.email}**</p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 md:self-center">
+                        <button
+                          onClick={() => {
+                            setSelectedEmpId(emp.employeeId);
+                            setView("profile");
+                          }}
+                          className="px-3 py-1.5 border border-border-gray hover:border-ink hover:text-ink rounded-xl text-xs font-bold cursor-pointer"
+                        >
+                          View Profile
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setSelectedEmpId(emp.employeeId);
+                            setView("payroll");
+                          }}
+                          className="px-3 py-1.5 border border-border-gray hover:border-ink hover:text-ink rounded-xl text-xs font-bold cursor-pointer"
+                        >
+                          Review Payslip
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            if (editSalaryFor === emp.employeeId) setEditSalaryFor(null);
+                            else setEditSalaryFor(emp.employeeId);
+                          }}
+                          className="px-3 py-1.5 bg-ink text-white rounded-xl text-xs font-bold cursor-pointer"
+                        >
+                          {editSalaryFor === emp.employeeId ? "Close Adjust" : "Adjust Salary"}
+                        </button>
+                      </div>
+
+                      {/* Interactive Salary form adjust inline */}
+                      {editSalaryFor === emp.employeeId && (
+                        <div className="w-full border-t border-border-gray mt-4 pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                          <div>
+                            <label className="block text-slate-light font-bold mb-1">Basic Pay (INR)</label>
+                            <input
+                              type="number" value={emp.salary.basic}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value) || 0;
+                                setDatabase(prev => {
+                                  const next = { ...prev };
+                                  next.employees[emp.employeeId].salary.basic = val;
+                                  return next;
+                                });
+                              }}
+                              className="w-full bg-paper border border-border-gray rounded-xl px-2 py-1.5 outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-slate-light font-bold mb-1">HRA Allowances (INR)</label>
+                            <input
+                              type="number" value={emp.salary.hra}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value) || 0;
+                                setDatabase(prev => {
+                                  const next = { ...prev };
+                                  next.employees[emp.employeeId].salary.hra = val;
+                                  return next;
+                                });
+                              }}
+                              className="w-full bg-paper border border-border-gray rounded-xl px-2 py-1.5 outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-slate-light font-bold mb-1">Special Allowances (INR)</label>
+                            <input
+                              type="number" value={emp.salary.allowances}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value) || 0;
+                                setDatabase(prev => {
+                                  const next = { ...prev };
+                                  next.employees[emp.employeeId].salary.allowances = val;
+                                  return next;
+                                });
+                              }}
+                              className="w-full bg-paper border border-border-gray rounded-xl px-2 py-1.5 outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-slate-light font-bold mb-1">Deductions (INR)</label>
+                            <input
+                              type="number" value={emp.salary.deductions}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value) || 0;
+                                setDatabase(prev => {
+                                  const next = { ...prev };
+                                  next.employees[emp.employeeId].salary.deductions = val;
+                                  return next;
+                                });
+                              }}
+                              className="w-full bg-paper border border-border-gray rounded-xl px-2 py-1.5 outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ROUTE: APPROVALS */}
+            {view === "approvals" && session.role === "HR" && (
+              <div className="bg-white rounded-2xl border border-border-gray p-5 shadow-sm">
+                <h2 className="font-serif text-xl font-bold text-ink mb-1">Awaiting Approvals Decision Board</h2>
+                <p className="text-xs text-slate-gray mb-6">Review leave requests submitted by company team members.</p>
+
+                {Object.values(database.employees).flatMap(emp => 
+                  emp.leaveRequests.filter(r => r.status === 'Pending').map(req => ({ emp, req }))
+                ).length === 0 ? (
+                  <p className="text-xs text-slate-light text-center py-8">Great job! No pending reviews awaiting authorization.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {Object.values(database.employees).flatMap(emp => 
+                      emp.leaveRequests.filter(r => r.status === 'Pending').map(req => (
+                        <div key={req.id} className="border border-border-gray rounded-2xl p-5 flex flex-col justify-between gap-4">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <span className="font-serif font-bold text-md text-ink block">{emp.name} ({emp.jobTitle})</span>
+                              <span className="text-[11px] font-bold text-slate-gray uppercase tracking-wider block mt-0.5">{req.type} Leave request</span>
+                              <p className="text-xs text-slate-gray mt-2 bg-neutral-tint/40 p-3 rounded-xl border border-border-gray/30">Remarks: "{req.remarks}"</p>
+                              <span className="text-[10px] text-slate-light font-medium block mt-1.5">Cycle: {req.start} to {req.end}</span>
+                            </div>
+                            <span className="bg-amber-tint text-amber-brand font-bold text-[10px] px-2.5 py-1 rounded-full uppercase">Pending Review</span>
+                          </div>
+
+                          <div className="flex gap-2 items-center text-xs border-t border-border-gray/50 pt-4">
+                            <input id={`comment-${req.id}`} placeholder="Write decision response comment..." className="flex-1 bg-paper border border-border-gray rounded-xl px-3 py-2 outline-none" />
+                            <button
+                              onClick={() => {
+                                const comment = document.getElementById(`comment-${req.id}`).value;
+                                handleReviewLeave(emp.employeeId, req.id, 'Approved', comment);
+                              }}
+                              className="px-3.5 py-2 bg-teal-brand text-white font-bold rounded-xl cursor-pointer"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              onClick={() => {
+                                const comment = document.getElementById(`comment-${req.id}`).value;
+                                handleReviewLeave(emp.employeeId, req.id, 'Rejected', comment);
+                              }}
+                              className="px-3.5 py-2 bg-coral-brand text-white font-bold rounded-xl cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+
+          {/* Floating AI Copilot Toggle Button */}
+          <button
+            onClick={() => setIsCopilotOpen(true)}
+            className="fixed bottom-6 right-6 z-50 p-4 rounded-full bg-gradient-to-br from-primary-orange to-primary-dark text-white shadow-xl hover:scale-110 active:scale-95 transition group"
+            title="Ask Sakha (AI Copilot)"
+          >
+            <span className="absolute inset-0 rounded-full bg-primary-orange opacity-40 animate-ping group-hover:hidden"></span>
+            <div className="relative flex items-center justify-center gap-1">
+              <Icons.Bot size={26} className="transition group-hover:rotate-12" />
+              <span className="hidden md:inline font-semibold text-sm pl-1 pr-2">Ask Sakha</span>
+            </div>
+          </button>
+
+          {/* Copilot Sidebar Panel */}
+          {isCopilotOpen && (
+            <div className="fixed bottom-6 right-6 z-50 w-full max-w-md h-[580px] bg-white rounded-2xl shadow-2xl border border-border-gray flex flex-col overflow-hidden">
+              {/* Header */}
+              <div className="bg-gradient-to-r from-ink to-ink-soft text-white px-5 py-4 flex items-center justify-between shadow-xs">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#FCC48C] to-[#7EE0D3] flex items-center justify-center text-ink animate-pulse">
+                    <Icons.Bot size={22} />
+                  </div>
+                  <div>
+                    <h3 className="font-serif font-bold text-lg leading-tight flex items-center gap-1.5">
+                      Sakha AI
+                      <span className="inline-flex items-center gap-1 text-[11px] font-sans font-semibold px-2 py-0.5 rounded-full bg-teal-dark/50 text-[#7EE0D3]">
+                        <Icons.Sparkles size={10} /> Standalone
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-light">Grounded in Active Local Session</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsCopilotOpen(false)} className="p-1.5 hover:bg-white/10 rounded-lg text-slate-light hover:text-white">
+                  <Icons.X />
+                </button>
+              </div>
+
+              {/* Chat Body */}
+              <div className="flex-1 overflow-y-auto p-4 bg-paper/60 space-y-4">
+                {copilotMessages.length === 0 ? (
+                  <div className="h-full flex flex-col justify-center items-center text-center p-6 text-slate-gray space-y-4">
+                    <Icons.Bot size={54} className="text-primary-orange animate-float" />
+                    <div>
+                      <h4 className="font-serif text-lg font-bold text-ink">Welcome to Sakha AI</h4>
+                      <p className="text-xs text-slate-gray max-w-[280px] mt-1.5">
+                        Hello {currentUser.name.split(" ")[0]}! I can assist you with your offline database, personnel lookup, and shift rules.
+                      </p>
+                    </div>
+
+                    <div className="w-full space-y-2 pt-4">
+                      <p className="text-[11px] font-bold text-slate-light uppercase tracking-wider text-left">Suggestions</p>
+                      <div className="flex flex-wrap gap-2">
+                        {suggestions.map((s, idx) => (
+                          <button
+                            key={idx} onClick={() => handleCopilotSend(s.text)}
+                            className="text-left text-xs bg-white border border-border-gray hover:border-primary-orange hover:text-primary-dark px-3 py-2 rounded-xl cursor-pointer"
+                          >
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {copilotMessages.map(m => (
+                      <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                        <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${m.role === 'user' ? 'bg-gradient-to-br from-primary-orange to-primary-dark text-white rounded-br-none' : 'bg-white border border-border-gray text-ink rounded-bl-none'}`}>
+                          {m.role === 'model' ? (
+                            <div className="prose prose-sm text-ink max-w-none whitespace-pre-line">
+                              {m.text}
+                            </div>
+                          ) : (
+                            <p>{m.text}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+
+                    {isCopilotLoading && (
+                      <div className="flex justify-start">
+                        <div className="bg-white border border-border-gray rounded-2xl rounded-bl-none px-4 py-3 shadow-xs">
+                          <span className="w-2 h-2 rounded-full bg-slate-light inline-block animate-bounce"></span>
+                          <span className="w-2 h-2 rounded-full bg-slate-light inline-block animate-bounce [animation-delay:0.2s] ml-1"></span>
+                          <span className="w-2 h-2 rounded-full bg-slate-light inline-block animate-bounce [animation-delay:0.4s] ml-1"></span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Input form */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleCopilotSend(copilotInput);
+                }}
+                className="p-3 border-t border-border-gray bg-white flex gap-2 items-center"
+              >
+                <input
+                  type="text" value={copilotInput} onChange={(e) => setCopilotInput(e.target.value)}
+                  placeholder="Ask Sakha offline..." disabled={isCopilotLoading}
+                  className="flex-1 bg-paper/60 border border-border-gray focus:border-primary-orange rounded-xl px-4 py-2.5 text-sm outline-none"
+                />
+                <button type="submit" disabled={!copilotInput.trim() || isCopilotLoading} className="p-2.5 rounded-xl bg-gradient-to-br from-primary-orange to-primary-dark text-white cursor-pointer disabled:opacity-50">
+                  <Icons.Send />
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Portal Auth Setup
+    function AuthPortal({ database, onLoginSuccess, onRegisterSuccess, toastMsg }) {
+      const [mode, setMode] = useState('signin');
+      const [role, setRole] = useState('Employee');
+
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [name, setName] = useState("");
+      const [empId, setEmpId] = useState("");
+      const [registerAs, setRegisterAs] = useState('Employee');
+
+      const [showPassword, setShowPassword] = useState(false);
+      const [error, setError] = useState(null);
+      const [loading, setLoading] = useState(false);
+
+      const [showOtp, setShowOtp] = useState(false);
+      const [otpInput, setOtpInput] = useState("");
+      const [generatedOtp, setGeneratedOtp] = useState("");
+
+      const handleSignIn = () => {
+        if (!email.trim() || !password) {
+          setError("Please provide credentials.");
+          return;
+        }
+
+        setLoading(true);
+        setError(null);
+
+        setTimeout(() => {
+          const matched = Object.values(database.employees).find(
+            e => e.email.toLowerCase() === email.trim().toLowerCase()
+          );
+
+          if (!matched || matched.password !== password) {
+            setError("Invalid email or security password.");
+            setLoading(false);
+            return;
+          }
+
+          if (matched.role !== role) {
+            setError(`Account is registered as ${matched.role}. Match the selector state.`);
+            setLoading(false);
+            return;
+          }
+
+          setLoading(false);
+          onLoginSuccess(matched.employeeId, matched.role);
+        }, 600);
+      };
+
+      const handleRegisterInit = () => {
+        if (!name.trim() || !email.trim() || !password) {
+          setError("Fill in required details.");
+          return;
+        }
+
+        const formattedEmail = email.trim().toLowerCase();
+        const emailExists = Object.values(database.employees).some(
+          e => e.email.toLowerCase() === formattedEmail
+        );
+        if (emailExists) {
+          setError("Email is already registered.");
+          return;
+        }
+
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        setGeneratedOtp(otp);
+        setShowOtp(true);
+        setError(null);
+      };
+
+      const handleOtpConfirm = () => {
+        if (otpInput !== generatedOtp) {
+          setError("Invalid OTP code entry.");
+          return;
+        }
+
+        setLoading(true);
+        setTimeout(() => {
+          const nextId = empId.trim().toUpperCase() || "E" + (100 + Object.keys(database.employees).length);
+          const newEmp = {
+            employeeId: nextId,
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            password,
+            role: registerAs,
+            phone: "+91 90000 55555",
+            address: "Kolkata, WB",
+            jobTitle: registerAs === "HR" ? "HR Generalist" : "Associate Engineer",
+            department: registerAs === "HR" ? "Human Resources" : "Engineering",
+            joiningDate: new Date().toISOString().slice(0,10),
+            profilePic: "",
+            salary: { basic: registerAs === "HR" ? 42000 : 34000, hra: registerAs === "HR" ? 16000 : 12000, allowances: 3000, deductions: 2000 },
+            attendance: {},
+            leaveRequests: [],
+            documents: ["Offer Letter.pdf"]
+          };
+
+          const updatedDb = {
+            employees: {
+              ...database.employees,
+              [nextId]: newEmp
+            }
+          };
+
+          setLoading(false);
+          setShowOtp(false);
+          onRegisterSuccess(updatedDb, nextId, registerAs);
+        }, 500);
+      };
+
+      return (
+        <div className="min-h-screen bg-paper flex md:flex-row flex-col select-none">
+          {/* Brand panel */}
+          <div className="flex-1 bg-gradient-to-br from-[#1B2A2E] via-[#1F3A3A] to-teal-dark p-8 md:p-16 flex flex-col justify-between relative overflow-hidden text-white min-h-[300px]">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(242,146,74,0.1),transparent_40%)]"></div>
+            
+            <div className="relative z-10 flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-orange to-primary-dark flex items-center justify-center shadow-lg">
+                <Icons.ShieldCheck size={18} className="text-white" />
+              </div>
+              <span className="font-serif font-bold text-xl tracking-wide">TrackIt Offline App</span>
+            </div>
+
+            <div className="relative z-10 my-auto py-8 max-w-lg">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs text-[#FCC48C] font-semibold mb-4 backdrop-blur-md">
+                <Icons.Sparkles size={12} /> Offline Single-File Sandbox
+              </span>
+              <h1 className="font-serif font-semibold text-3xl md:text-5xl leading-tight">
+                Perfect workdays, <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-orange to-[#7EE0D3]">unlocked offline.</span>
+              </h1>
+              <p className="text-slate-light text-xs md:text-sm mt-3 leading-relaxed">
+                This beautiful single-file HTML version keeps your HR data safely persisted in your browser's local cache. Double-click to run completely offline!
+              </p>
+            </div>
+
+            <p className="relative z-10 text-[10px] text-slate-light">TrackIt System · Team VisionCraft</p>
+          </div>
+
+          {/* Form sidebar */}
+          <div className="w-full md:w-[480px] bg-white px-8 py-10 flex flex-col justify-center border-l border-border-gray shadow-xl">
+            <div className="max-w-sm w-full mx-auto">
+              {!showOtp ? (
+                <div>
+                  <div className="mb-6 text-center md:text-left">
+                    <span className="text-xs font-bold uppercase tracking-wider text-primary-orange">
+                      {mode === 'signin' ? "Welcome Back" : "Register Credentials"}
+                    </span>
+                    <h2 className="font-serif text-2xl font-bold text-ink mt-1">
+                      {mode === 'signin' ? "Sign In to TrackIt" : "Create Account"}
+                    </h2>
+                  </div>
+
+                  {/* Auth mode toggle */}
+                  <div className="flex bg-neutral-tint p-1 rounded-xl mb-6">
+                    <button onClick={() => { setMode('signin'); setError(null); }} className={`flex-1 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${mode === 'signin' ? 'bg-gradient-to-br from-primary-orange to-primary-dark text-white shadow-md' : 'text-slate-gray'}`}>
+                      Sign In
+                    </button>
+                    <button onClick={() => { setMode('signup'); setError(null); }} className={`flex-1 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${mode === 'signup' ? 'bg-gradient-to-br from-primary-orange to-primary-dark text-white shadow-md' : 'text-slate-gray'}`}>
+                      Register
+                    </button>
+                  </div>
+
+                  {error && (
+                    <div className="bg-coral-tint border border-coral-brand/20 p-3 rounded-xl flex gap-2 items-start text-xs text-red-700 mb-4">
+                      <Icons.AlertCircle className="text-coral-brand shrink-0 mt-0.5" />
+                      <p>{error}</p>
+                    </div>
+                  )}
+
+                  {mode === 'signin' ? (
+                    <div className="space-y-4">
+                      {/* Role selection */}
+                      <div className="grid grid-cols-2 gap-3 text-left">
+                        <button onClick={() => setRole('Employee')} className={`flex items-center gap-2 p-2.5 rounded-xl border-2 cursor-pointer ${role === 'Employee' ? 'border-primary-orange bg-primary-tint/20' : 'border-border-gray'}`}>
+                          <div className={`w-5 h-5 rounded flex items-center justify-center ${role === 'Employee' ? 'bg-primary-orange text-white' : 'bg-neutral-tint'}`}><Icons.User /></div>
+                          <div><p className="text-xs font-bold">Employee</p></div>
+                        </button>
+                        <button onClick={() => setRole('HR')} className={`flex items-center gap-2 p-2.5 rounded-xl border-2 cursor-pointer ${role === 'HR' ? 'border-primary-orange bg-primary-tint/20' : 'border-border-gray'}`}>
+                          <div className={`w-5 h-5 rounded flex items-center justify-center ${role === 'HR' ? 'bg-primary-orange text-white' : 'bg-neutral-tint'}`}><Icons.Shield /></div>
+                          <div><p className="text-xs font-bold">HR Manager</p></div>
+                        </button>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-xs font-bold text-slate-gray">Corporate Email</label>
+                        <input type="email" placeholder={role === 'HR' ? "admin@trackit.hr" : "sayan@trackit.hr"} value={email} onChange={e => setEmail(e.target.value)} className="w-full px-3 py-2 border border-border-gray focus:border-primary-orange rounded-xl text-xs outline-none" />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block text-xs font-bold text-slate-gray">Security Password</label>
+                        <input type="password" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} className="w-full px-3 py-2 border border-border-gray focus:border-primary-orange rounded-xl text-xs outline-none" />
+                      </div>
+
+                      <button onClick={handleSignIn} disabled={loading} className="w-full py-2.5 rounded-xl bg-gradient-to-br from-primary-orange to-primary-dark text-white font-bold text-xs cursor-pointer">
+                        {loading ? "Authenticating..." : `Sign In to Portal`}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4 text-xs text-slate-gray">
+                      <div className="space-y-1">
+                        <label className="block font-bold">Full Name</label>
+                        <input type="text" placeholder="Janice Doe" value={name} onChange={e => setName(e.target.value)} className="w-full px-3 py-2 border border-border-gray focus:border-primary-orange rounded-xl outline-none" />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="block font-bold">Workspace ID (Opt)</label>
+                          <input type="text" placeholder="E104" value={empId} onChange={e => setEmpId(e.target.value)} className="w-full px-3 py-2 border border-border-gray focus:border-primary-orange rounded-xl outline-none" />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block font-bold">Security Level</label>
+                          <select value={registerAs} onChange={e => setRegisterAs(e.target.value)} className="w-full px-2 py-2 border border-border-gray focus:border-primary-orange rounded-xl outline-none font-bold">
+                            <option value="Employee">Employee</option>
+                            <option value="HR">HR Officer</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block font-bold">Work Email Address</label>
+                        <input type="email" placeholder="you@trackit.hr" value={email} onChange={e => setEmail(e.target.value)} className="w-full px-3 py-2 border border-border-gray focus:border-primary-orange rounded-xl outline-none" />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="block font-bold">Safety Password</label>
+                        <input type="password" placeholder="Min 6 characters" value={password} onChange={e => setPassword(e.target.value)} className="w-full px-3 py-2 border border-border-gray focus:border-primary-orange rounded-xl outline-none" />
+                      </div>
+
+                      <button onClick={handleRegisterInit} className="w-full py-2.5 rounded-xl bg-gradient-to-br from-primary-orange to-primary-dark text-white font-bold cursor-pointer">
+                        Initialize Offline Setup
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Sandbox credentials list */}
+                  <div className="mt-6 p-4 border border-dashed border-border-gray rounded-xl bg-paper/50 text-[11px] text-slate-gray leading-relaxed">
+                    <span className="font-bold text-primary-orange flex items-center gap-1">
+                      <Icons.KeyRound size={12} /> Sandbox Access Credentials
+                    </span>
+                    <p className="mt-1"><strong>HR Access:</strong> admin@trackit.hr <span className="text-slate-light font-mono">(admin123)</span></p>
+                    <p><strong>Employee:</strong> sayan@trackit.hr <span className="text-slate-light font-mono">(pass123)</span></p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5 text-center text-xs">
+                  <div className="w-12 h-12 rounded-full bg-primary-tint text-primary-dark flex items-center justify-center mx-auto mb-2">
+                    <Icons.ShieldCheck size={24} />
+                  </div>
+                  <h3 className="font-serif font-bold text-lg text-ink">Simulated OTP Registry</h3>
+                  <p className="text-slate-gray">Enter the safety credentials generated for your offline sandbox:</p>
+                  
+                  <div className="p-3 bg-ink text-[#7EE0D3] font-mono font-bold text-xl rounded-xl tracking-widest">
+                    {generatedOtp}
+                  </div>
+
+                  <input
+                    type="text" placeholder="Enter OTP" maxLength={6} value={otpInput}
+                    onChange={e => setOtpInput(e.target.value.replace(/\D/g,""))}
+                    className="w-full py-2 bg-paper border border-border-gray rounded-xl text-center font-mono text-lg outline-none tracking-widest"
+                  />
+
+                  <div className="space-y-2">
+                    <button onClick={handleOtpConfirm} disabled={otpInput.length < 6} className="w-full py-2.5 rounded-xl bg-gradient-to-br from-primary-orange to-primary-dark text-white font-bold cursor-pointer disabled:opacity-50">
+                      Confirm Verification
+                    </button>
+                    <button onClick={() => setShowOtp(false)} className="w-full py-2 text-slate-gray hover:text-ink cursor-pointer bg-transparent border-0">
+                      Back
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
